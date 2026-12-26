@@ -1,0 +1,19 @@
+# Local config with personal paths
+config.ini
+
+# Logs
+logs/
+
+# Build output
+Controller/bin/
+Controller/obj/
+FusionGateDiag/bin/
+FusionGateDiag/obj/
+bin/
+obj/
+
+# Visual Studio / IDE
+.vs/
+*.user
+*.suo
+*.DotSettings.user
