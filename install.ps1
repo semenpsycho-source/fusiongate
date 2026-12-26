@@ -161,7 +161,20 @@ if (-not $SkipModInstall) {
     Write-Ok "Мод установлен: $target"
 }
 
+# Ярлык на рабочем столе
+Write-Step "7. Ярлык на рабочем столе"
+$desktop = [Environment]::GetFolderPath("Desktop")
+$shortcutPath = Join-Path $desktop "FusionGate Controller.lnk"
+$shell = New-Object -ComObject WScript.Shell
+$shortcut = $shell.CreateShortcut($shortcutPath)
+$shortcut.TargetPath = "powershell.exe"
+$shortcut.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"`"$(Join-Path $root 'scripts\Start-FusionGate.ps1')`"`""
+$shortcut.WorkingDirectory = $root
+$shortcut.Description = "FusionGate Controller"
+$shortcut.Save()
+Write-Ok "Ярлык: $shortcutPath"
+
 Write-Host ""
 Write-Host "Установка завершена." -ForegroundColor Green
-Write-Host "Запуск: run.bat (или powershell -ExecutionPolicy Bypass -File scripts\Start-FusionGate.ps1)"
+Write-Host "Запуск: ярлык FusionGate Controller на рабочем столе (или run.bat)."
 Write-Host "Логи:   $(Join-Path $root (Get-ConfigValue $config 'LogsDir' 'logs'))"

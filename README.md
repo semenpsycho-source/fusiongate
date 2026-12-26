@@ -78,6 +78,11 @@ PvZ Fusion 2.7 (PlantsVsZombiesRH.exe)  ---------------------->  сохране�
 
    Скрипт проверит .NET SDK 8 (при наличии `winget` установит его), спросит путь к папке PvZ Fusion, создаст `config.ini`, соберёт Controller и мод и скопирует `FusionGateDiag.dll` в `<PvZ Fusion>\Mods`.
 
+   После успешной установки на рабочем столе появляется ярлык
+   **FusionGate Controller**. Двойной клик запускает контроллер (значок в трее)
+   и Crysis 2 Remastered через Steam — вручную править `config.ini` и
+   запускать `run.bat` не нужно. Путь к PvZ Fusion можно изменить в `config.ini`.
+
    Можно передать путь сразу:
 
    ```powershell
@@ -133,7 +138,7 @@ LogsDir=logs
 2. Запусти PvZ Fusion и выполни `scripts\Check-Mod.ps1` — должен быть ответ `OK` и строка `"status":"online"`.
 3. Запусти `run.bat`. В трее появится значок FusionGate. В `logs\ControllerLogs` появится свежий лог со строками `waiting for Crysis window (Crysis2Remastered not running)` или `tray icon ready`.
 4. Запусти Crysis 2 Remastered в окне или безрамочном полном экране (игра не должна быть свёрнута: экран смерти определяется по картинке на экране). Умри в Crysis — окно PvZ появится поверх, запустится следующий уровень. После победы Crysis вернётся, нажми Enter, чтобы загрузиться.
-5. Если долго нет реакции, смотри `logs\ControllerLogs\controller_*.log` и `logs\DiagLogs\diag_*.log`.
+5. Если долго нет реакции, смотり `logs\ControllerLogs\controller_*.log` и `logs\DiagLogs\diag_*.log`.
 
 ## Частые ошибки
 
