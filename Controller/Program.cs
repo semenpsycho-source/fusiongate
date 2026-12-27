@@ -21,14 +21,21 @@ namespace FusionGateController
     static class Program
     {
         // Paths and names come from config.ini (see config.example.ini).
-        static string LogDir = "";
-        static string PvzDir = "";
-        static string PvzExe = "";
-        static string ModUrl = "";
-        static string CrysisName = "Crysis2Remastered";
-        static string PvzName = "PlantsVsZombiesRH";
-        static string DiagLogsDir = "";
-        static string ConfigPath = "";
+        public static string LogDir = "";
+        public static string PvzDir = "";
+        public static string PvzExe = "";
+        public static string ModUrl = "";
+        public static string CrysisName = "Crysis2Remastered";
+        public static string PvzName = "PlantsVsZombiesRH";
+        public static string DiagLogsDir = "";
+        public static string ConfigPath = "";
+        public static string GameExe = @"C:\Program Files (x86)\Steam\steamapps\common\Crysis2Remastered\Bin64\Crysis2Remastered.exe";
+        public static string GameDir = @"C:\Program Files (x86)\Steam\steamapps\common\Crysis2Remastered";
+        public static string OtherGameExe = "";
+        public static string OtherGameProcess = "";
+        public static bool UseOtherGame = false;
+        public static int ResolutionW = 2560;
+        public static int ResolutionH = 1440;
 
         const string Version = "1.2.0";
 
@@ -48,28 +55,28 @@ namespace FusionGateController
 
         static Process _crysis;
         static IntPtr _crysisHandle = IntPtr.Zero; // opened process handle for suspend/resume
-        static bool _crysisFrozen;
-        static int _crysisPid;
+        public static bool _crysisFrozen;
+        public static int _crysisPid;
         static State _state = State.Idle;
-        static int _currentLevel;
-        static int _pendingLevel; // 0 = pick next uncompleted level
-        static int _deathFrames;
-        static int _goneFrames;
+        public static int _currentLevel;
+        public static int _pendingLevel; // 0 = pick next uncompleted level
+        public static int _deathFrames;
+        public static int _goneFrames;
         static DateTime _lastLog = DateTime.MinValue;
         static DateTime _lastStyleLog = DateTime.MinValue;
         static volatile bool _exit;
 
         // Background warm start of PvZ: 0 = none, 1 = launching/waiting for menu, 2 = frozen ready.
-        static int _prewarmState;
-        static int _prePid;
+        public static int _prewarmState;
+        public static int _prePid;
         static IntPtr _preHandle = IntPtr.Zero;
-        static int _preStable;
+        public static int _preStable;
         static DateTime _preDeadline;
         static DateTime _preNextPoll = DateTime.MinValue;
         static System.Windows.Forms.NotifyIcon _tray;
         static Thread _loopThread;
 
-        static int Main(string[] args)
+        public static int Main(string[] args)
         {
             string configError = LoadConfig();
             if (configError != null)
@@ -128,12 +135,15 @@ namespace FusionGateController
         static void RunTray()
         {
             var menu = new ContextMenuStrip();
+            var settingsItem = new ToolStripMenuItem("Настройки");
+            settingsItem.Click += (s, e) => OpenSettings();
             var exitItem = new ToolStripMenuItem("Закрыть всё: Crysis, PvZ и FusionGate");
             exitItem.Click += (s, e) => CloseEverything();
             var logItem = new ToolStripMenuItem("Открыть папку логов");
             logItem.Click += (s, e) => OpenLogFolder();
-            menu.Items.Add(exitItem);
+            menu.Items.Add(settingsItem);
             menu.Items.Add(logItem);
+            menu.Items.Add(exitItem);
 
             _tray = new System.Windows.Forms.NotifyIcon
             {
@@ -152,6 +162,21 @@ namespace FusionGateController
         static void OpenLogFolder()
         {
             try { Process.Start(new ProcessStartInfo { FileName = LogDir, UseShellExecute = true }); } catch { }
+        }
+
+        static void OpenSettings()
+        {
+            try
+            {
+                using (var f = new SettingsForm())
+                {
+                    f.ShowDialog();
+                }
+            }
+            catch (Exception ex)
+            {
+                Log("settings error: " + ex.Message);
+            }
         }
 
         static void CloseEverything()
@@ -655,7 +680,7 @@ namespace FusionGateController
             return psi;
         }
 
-        static string LoadConfig()
+        public static string LoadConfig()
         {
             string exeDir = AppDomain.CurrentDomain.BaseDirectory;
             string env = Environment.GetEnvironmentVariable("FUSIONGATE_CONFIG");
@@ -710,10 +735,26 @@ namespace FusionGateController
             CrysisName = Get("CrysisProcess", "Crysis2Remastered");
             PvzName = Get("PvzProcess", "PlantsVsZombiesRH");
             ModUrl = "http://127.0.0.1:" + Get("ModPort", "18472");
+
+            GameExe = Get("GameExe", GameExe);
+            GameDir = Get("GameDir", GameDir);
+            OtherGameExe = Get("OtherGameExe", "");
+            OtherGameProcess = Get("OtherGameProcess", "");
+            string useOther = Get("UseOtherGame", "false");
+            UseOtherGame = useOther.Equals("true", StringComparison.OrdinalIgnoreCase) || useOther == "1";
+            if (UseOtherGame && !string.IsNullOrWhiteSpace(OtherGameProcess)) CrysisName = OtherGameProcess;
+
+            string res = Get("Resolution", "2560x1440");
+            var rp = res.Split('x');
+            if (rp.Length == 2 && int.TryParse(rp[0], out int rw) && int.TryParse(rp[1], out int rh))
+            {
+                ResolutionW = rw;
+                ResolutionH = rh;
+            }
             return null;
         }
 
-        static bool PidAlive(int pid)
+        public static bool PidAlive(int pid)
         {
             if (pid <= 0) return false;
             try { using (Process p = Process.GetProcessById(pid)) { return !p.HasExited; } }
@@ -772,7 +813,7 @@ namespace FusionGateController
 
         // ---------- level logic ----------
 
-        static int ChooseNextLevel(JsonElement state)
+        public static int ChooseNextLevel(JsonElement state)
         {
             var done = GetCompletedSet(state);
             int adv = GetInt(state, "GameAPP.advantureLevel", -1);
@@ -784,7 +825,7 @@ namespace FusionGateController
             return -1;
         }
 
-        static bool IsLevelDone(JsonElement state, int level)
+        public static bool IsLevelDone(JsonElement state, int level)
         {
             return GetCompletedSet(state).Contains(level);
         }
@@ -805,7 +846,7 @@ namespace FusionGateController
             return set;
         }
 
-        static int GetInt(JsonElement state, string key, int fallback)
+        public static int GetInt(JsonElement state, string key, int fallback)
         {
             if (state.ValueKind != JsonValueKind.Object) return fallback;
             if (!state.TryGetProperty(key, out var p)) return fallback;
@@ -814,14 +855,14 @@ namespace FusionGateController
             return fallback;
         }
 
-        static string GetStr(JsonElement state, string key)
+        public static string GetStr(JsonElement state, string key)
         {
             if (state.ValueKind == JsonValueKind.Object && state.TryGetProperty(key, out var p) && p.ValueKind == JsonValueKind.String)
                 return p.GetString() ?? "";
             return "";
         }
 
-        static bool TryGetState(out JsonElement state)
+        public static bool TryGetState(out JsonElement state)
         {
             state = default;
             try
@@ -855,9 +896,9 @@ namespace FusionGateController
             return null;
         }
 
-        static bool IsPvzRunning() => FindProcess(PvzName) != null;
+        public static bool IsPvzRunning() => FindProcess(PvzName) != null;
 
-        static bool CrysisAlive()
+        public static bool CrysisAlive()
         {
             if (_crysisPid <= 0) return false;
             try { return Process.GetProcessById(_crysisPid) != null; } catch { return false; }
@@ -879,7 +920,7 @@ namespace FusionGateController
             catch { return IntPtr.Zero; }
         }
 
-        static bool FreezeCrysis(Process crysis)
+        public static bool FreezeCrysis(Process crysis)
         {
             _crysis = crysis;
             _crysisPid = crysis.Id;
@@ -1026,7 +1067,7 @@ namespace FusionGateController
 
         // ---------- death screen detector ----------
 
-        static bool SampleDeath(IntPtr hwnd, out int white, out int red, out double scale)
+        public static bool SampleDeath(IntPtr hwnd, out int white, out int red, out double scale)
         {
             white = 0; red = 0; scale = 1.0;
             if (!Native.GetWindowRect(hwnd, out Native.RECT r)) return false;
