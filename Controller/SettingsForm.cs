@@ -12,10 +12,6 @@ namespace FusionGateController
     {
         private TextBox txtGameExe, txtGameDir, txtCrysisProcess;
         private TextBox txtPvzDir, txtPvzExe, txtPvzProcess;
-        private TextBox txtOtherExe, txtOtherProcess;
-        private CheckBox chkUseOther;
-        private ComboBox cmbResolution;
-        private TextBox txtResW, txtResH;
         private Label lblStatus;
 
         private string _configPath;
@@ -46,23 +42,7 @@ namespace FusionGateController
             txtPvzProcess = AddTextRow("Процесс:", 12, y, lw, bw, ref y);
             y += 6;
 
-            AddLabel("Другая игра (опционально):", 12, y); y += 20;
-            chkUseOther = new CheckBox { Text = "Использовать «другую игру» вместо основной", Location = new Point(12, y), Width = 420 };
-            Controls.Add(chkUseOther); y += 24;
-            txtOtherExe = AddPathRow("Exe:", 12, y, lw, bw, ref y);
-            txtOtherProcess = AddTextRow("Процесс:", 12, y, lw, bw, ref y);
-            y += 6;
 
-            AddLabel("Разрешение экрана:", 12, y); y += 20;
-            cmbResolution = new ComboBox { Location = new Point(12, y), Width = 200, DropDownStyle = ComboBoxStyle.DropDownList };
-            cmbResolution.Items.AddRange(new object[] { "1920x1080", "2560x1440", "3840x2160", "Текущее", "Вручную" });
-            Controls.Add(cmbResolution);
-            txtResW = new TextBox { Location = new Point(222, y), Width = 60 };
-            txtResH = new TextBox { Location = new Point(292, y), Width = 60 };
-            Controls.Add(txtResW); Controls.Add(txtResH);
-            Controls.Add(new Label { Text = "x", Location = new Point(285, y + 3), Width = 10 });
-            y += 30;
-            cmbResolution.SelectedIndexChanged += (s, e) => UpdateResFields();
 
             var btnSave = new Button { Text = "Сохранить", Location = new Point(12, y), Width = 120, Height = 30 };
             var btnLaunch = new Button { Text = "Запустить игру", Location = new Point(142, y), Width = 130, Height = 30 };
@@ -79,8 +59,9 @@ namespace FusionGateController
             btnCheck.Click += (s, e) => CheckPaths();
             btnReset.Click += (s, e) => ResetDefaults();
 
+            LoadBackground();
+            ApplyReadableTheme();
             LoadValues();
-            UpdateResFields();
         }
 
         private void AddLabel(string text, int x, int y)
@@ -147,6 +128,30 @@ namespace FusionGateController
             return cfg.TryGetValue(key, out string v) && !string.IsNullOrWhiteSpace(v) ? v : fallback;
         }
 
+        private void LoadBackground()
+        {
+            try
+            {
+                string bgPath = Path.Combine(AppContext.BaseDirectory, "..", "assets", "background.jpg");
+                if (File.Exists(bgPath))
+                {
+                    this.BackgroundImage = Image.FromFile(bgPath);
+                    this.BackgroundImageLayout = ImageLayout.Stretch;
+                }
+            }
+            catch { }
+        }
+
+        private void ApplyReadableTheme()
+        {
+            this.ForeColor = Color.White;
+            foreach (Control c in this.Controls)
+            {
+                if (c is Label) c.BackColor = Color.Transparent;
+                if (c is CheckBox) { c.BackColor = Color.Transparent; c.ForeColor = Color.White; }
+            }
+        }
+
         private void LoadValues()
         {
             var cfg = ReadConfig();
@@ -156,56 +161,7 @@ namespace FusionGateController
             txtPvzDir.Text = Get(cfg, "PvzDir", Program.PvzDir);
             txtPvzExe.Text = Get(cfg, "PvzExe", "PlantsVsZombiesRH.exe");
             txtPvzProcess.Text = Get(cfg, "PvzProcess", Program.PvzName);
-            txtOtherExe.Text = Get(cfg, "OtherGameExe", Program.OtherGameExe);
-            txtOtherProcess.Text = Get(cfg, "OtherGameProcess", Program.OtherGameProcess);
-            string useOther = Get(cfg, "UseOtherGame", Program.UseOtherGame ? "true" : "false");
-            chkUseOther.Checked = useOther.Equals("true", StringComparison.OrdinalIgnoreCase) || useOther == "1";
-
-            string res = Get(cfg, "Resolution", Program.ResolutionW + "x" + Program.ResolutionH);
-            int idx = cmbResolution.Items.IndexOf(res);
-            if (idx >= 0) cmbResolution.SelectedIndex = idx;
-            else cmbResolution.SelectedIndex = 4;
-            var rp = res.Split('x');
-            if (rp.Length == 2) { txtResW.Text = rp[0]; txtResH.Text = rp[1]; }
-            else { txtResW.Text = Program.ResolutionW.ToString(); txtResH.Text = Program.ResolutionH.ToString(); }
-        }
-
-        private void UpdateResFields()
-        {
-            string sel = cmbResolution.SelectedItem?.ToString() ?? "";
-            bool manual = sel == "Вручную";
-            txtResW.Enabled = manual;
-            txtResH.Enabled = manual;
-            if (!manual && sel != "Текущее" && sel.Contains("x"))
-            {
-                var parts = sel.Split('x');
-                if (parts.Length == 2) { txtResW.Text = parts[0]; txtResH.Text = parts[1]; }
-            }
-            else if (sel == "Текущее")
-            {
-                var b = Screen.PrimaryScreen.Bounds;
-                txtResW.Text = b.Width.ToString();
-                txtResH.Text = b.Height.ToString();
-            }
-        }
-
-        private (int w, int h) GetResolution()
-        {
-            string sel = cmbResolution.SelectedItem?.ToString() ?? "";
-            if (sel == "Текущее")
-            {
-                var b = Screen.PrimaryScreen.Bounds;
-                return (b.Width, b.Height);
-            }
-            if (sel != "Вручную" && sel.Contains("x"))
-            {
-                var parts = sel.Split('x');
-                if (parts.Length == 2 && int.TryParse(parts[0], out int w) && int.TryParse(parts[1], out int h))
-                    return (w, h);
-            }
-            if (int.TryParse(txtResW.Text, out int mw) && int.TryParse(txtResH.Text, out int mh))
-                return (mw, mh);
-            return (Program.ResolutionW, Program.ResolutionH);
+            // (other game and resolution fields removed)
         }
 
         private void Save()
@@ -234,28 +190,15 @@ namespace FusionGateController
                 SetKey(existing, lines, "PvzDir", txtPvzDir.Text.Trim());
                 SetKey(existing, lines, "PvzExe", txtPvzExe.Text.Trim());
                 SetKey(existing, lines, "PvzProcess", txtPvzProcess.Text.Trim());
-                SetKey(existing, lines, "OtherGameExe", txtOtherExe.Text.Trim());
-                SetKey(existing, lines, "OtherGameProcess", txtOtherProcess.Text.Trim());
-                SetKey(existing, lines, "UseOtherGame", chkUseOther.Checked ? "true" : "false");
-                var (w, h) = GetResolution();
-                SetKey(existing, lines, "Resolution", w + "x" + h);
-
                 File.WriteAllLines(_configPath, lines, Encoding.UTF8);
 
                 // Reload Program state
                 Program.CrysisName = txtCrysisProcess.Text.Trim();
-                if (chkUseOther.Checked && !string.IsNullOrWhiteSpace(txtOtherProcess.Text))
-                    Program.CrysisName = txtOtherProcess.Text.Trim();
                 Program.PvzDir = txtPvzDir.Text.Trim();
                 Program.PvzExe = Path.Combine(Program.PvzDir, txtPvzExe.Text.Trim());
                 Program.PvzName = txtPvzProcess.Text.Trim();
                 Program.GameExe = txtGameExe.Text.Trim();
                 Program.GameDir = txtGameDir.Text.Trim();
-                Program.OtherGameExe = txtOtherExe.Text.Trim();
-                Program.OtherGameProcess = txtOtherProcess.Text.Trim();
-                Program.UseOtherGame = chkUseOther.Checked;
-                Program.ResolutionW = w;
-                Program.ResolutionH = h;
 
                 lblStatus.ForeColor = Color.DarkGreen;
                 lblStatus.Text = "Сохранено: " + _configPath;
@@ -289,8 +232,7 @@ namespace FusionGateController
 
         private void LaunchGame()
         {
-            string exe = chkUseOther.Checked && !string.IsNullOrWhiteSpace(txtOtherExe.Text)
-                ? txtOtherExe.Text.Trim() : txtGameExe.Text.Trim();
+            string exe = txtGameExe.Text.Trim();
             if (string.IsNullOrWhiteSpace(exe) || !File.Exists(exe))
             {
                 lblStatus.ForeColor = Color.DarkRed;
@@ -316,7 +258,7 @@ namespace FusionGateController
             Check(sb, "Game exe", txtGameExe.Text.Trim());
             Check(sb, "Game dir", txtGameDir.Text.Trim());
             Check(sb, "PvZ dir", txtPvzDir.Text.Trim());
-            if (chkUseOther.Checked) Check(sb, "Other game exe", txtOtherExe.Text.Trim());
+
             string pvzExePath = Path.Combine(txtPvzDir.Text.Trim(), txtPvzExe.Text.Trim());
             Check(sb, "PvZ exe", pvzExePath);
             lblStatus.ForeColor = !sb.ToString().Contains("ОШИБКА") && !sb.ToString().Contains("пусто") ? Color.DarkGreen : Color.DarkRed;
@@ -338,11 +280,7 @@ namespace FusionGateController
             txtPvzDir.Text = @"C:\Piratik\pvz_fusion_2.7_hyper_melonloader_version\pvz fusion 2.7 hyper,melonloader version";
             txtPvzExe.Text = "PlantsVsZombiesRH.exe";
             txtPvzProcess.Text = "PlantsVsZombiesRH";
-            txtOtherExe.Text = "";
-            txtOtherProcess.Text = "";
-            chkUseOther.Checked = false;
-            cmbResolution.SelectedIndex = 1; // 2560x1440
-            UpdateResFields();
+            // (other game / resolution reset removed)
             lblStatus.ForeColor = Color.DarkGreen;
             lblStatus.Text = "Сброшено к настройкам по умолчанию (Crysis 2 + PvZ). Нажмите «Сохранить».";
         }

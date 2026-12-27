@@ -1,6 +1,4 @@
 ; FusionGate installer
-; Built with Inno Setup 6
-
 #define MyAppName "FusionGate"
 #define MyAppVersion "1.0.0"
 #define MyAppPublisher "semenpsycho-source"
@@ -29,15 +27,11 @@ Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 Name: "desktopicon"; Description: "Создать ярлык на рабочем столе"; GroupDescription: "Ярлыки:"; Flags: unchecked
 
 [Files]
-; Controller (built)
 Source: "..\Controller\bin\*"; DestDir: "{app}\Controller"; Flags: ignoreversion recursesubdirs createallsubdirs
-; Config template
 Source: "..\config.example.ini"; DestDir: "{app}"; DestName: "config.example.ini"; Flags: ignoreversion
-; Mod
+Source: "../assets/background.jpg"; DestDir: "{app}/assets"; Flags: ignoreversion
 Source: "..\FusionGateDiag\bin\FusionGateDiag.dll"; DestDir: "{app}\FusionGateDiag"; Flags: ignoreversion
-; Scripts
 Source: "..\scripts\*"; DestDir: "{app}\scripts"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\scripts\Start-FusionGate.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "..\run.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 
@@ -55,23 +49,17 @@ var
 
 procedure InitializeWizard;
 begin
-  // Page 1: PvZ Fusion folder
   PvzDirPage := CreateInputDirPage(wpSelectDir,
     'Папка PvZ Fusion', 'Укажите папку с PvZ Fusion (должна содержать PlantsVsZombiesRH.exe).',
     'Выберите папку, затем нажмите Далее.', False, '');
   PvzDirPage.Add('Папка PvZ Fusion:');
   PvzDirPage.Values[0] := 'C:\Piratik\pvz_fusion_2.7_hyper_melonloader_version\pvz fusion 2.7 hyper,melonloader version';
 
-  // Page 2: game process name + other game
   GameInfoPage := CreateInputQueryPage(PvzDirPage.ID,
-    'Игра и другая игра', 'Настройки отслеживаемой игры.',
-    'Заполните поля и нажмите Далее.');
+    'Игра', 'Имя процесса отслеживаемой игры.',
+    'Заполните поле и нажмите Далее.');
   GameInfoPage.Add('Имя процесса основной игры (без .exe), по умолчанию Crysis2Remastered:', False);
-  GameInfoPage.Add('Путь к exe другой игры (если нужна):', False);
-  GameInfoPage.Add('Имя процесса другой игры (без .exe):', False);
   GameInfoPage.Values[0] := 'Crysis2Remastered';
-  GameInfoPage.Values[1] := '';
-  GameInfoPage.Values[2] := '';
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
@@ -93,23 +81,16 @@ var
   ConfigLines: TStringList;
   PvzDir: String;
   GameProcess: String;
-  OtherExe: String;
-  OtherProcess: String;
-  UseOther: String;
 begin
   if CurStep = ssPostInstall then
   begin
     ConfigPath := ExpandConstant('{app}\config.ini');
-    // Do not overwrite existing config on update
     if FileExists(ConfigPath) then
       Exit;
 
     PvzDir := PvzDirPage.Values[0];
     GameProcess := GameInfoPage.Values[0];
     if GameProcess = '' then GameProcess := 'Crysis2Remastered';
-    OtherExe := GameInfoPage.Values[1];
-    OtherProcess := GameInfoPage.Values[2];
-    if OtherExe <> '' then UseOther := 'true' else UseOther := 'false';
 
     ConfigLines := TStringList.Create;
     try
@@ -118,13 +99,9 @@ begin
       ConfigLines.Add('PvzExe=PlantsVsZombiesRH.exe');
       ConfigLines.Add('PvzProcess=PlantsVsZombiesRH');
       ConfigLines.Add('CrysisProcess=' + GameProcess);
-      ConfigLines.Add('OtherGameExe=' + OtherExe);
-      ConfigLines.Add('OtherGameProcess=' + OtherProcess);
-      ConfigLines.Add('UseOtherGame=' + UseOther);
       ConfigLines.Add('SteamAppId=2096600');
       ConfigLines.Add('ModPort=18472');
       ConfigLines.Add('LogsDir=logs');
-      ConfigLines.Add('Resolution=2560x1440');
       ConfigLines.SaveToFile(ConfigPath);
     finally
       ConfigLines.Free;

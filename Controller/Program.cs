@@ -31,11 +31,6 @@ namespace FusionGateController
         public static string ConfigPath = "";
         public static string GameExe = @"C:\Program Files (x86)\Steam\steamapps\common\Crysis2Remastered\Bin64\Crysis2Remastered.exe";
         public static string GameDir = @"C:\Program Files (x86)\Steam\steamapps\common\Crysis2Remastered";
-        public static string OtherGameExe = "";
-        public static string OtherGameProcess = "";
-        public static bool UseOtherGame = false;
-        public static int ResolutionW = 2560;
-        public static int ResolutionH = 1440;
 
         const string Version = "1.2.0";
 
@@ -738,19 +733,7 @@ namespace FusionGateController
 
             GameExe = Get("GameExe", GameExe);
             GameDir = Get("GameDir", GameDir);
-            OtherGameExe = Get("OtherGameExe", "");
-            OtherGameProcess = Get("OtherGameProcess", "");
-            string useOther = Get("UseOtherGame", "false");
-            UseOtherGame = useOther.Equals("true", StringComparison.OrdinalIgnoreCase) || useOther == "1";
-            if (UseOtherGame && !string.IsNullOrWhiteSpace(OtherGameProcess)) CrysisName = OtherGameProcess;
 
-            string res = Get("Resolution", "2560x1440");
-            var rp = res.Split('x');
-            if (rp.Length == 2 && int.TryParse(rp[0], out int rw) && int.TryParse(rp[1], out int rh))
-            {
-                ResolutionW = rw;
-                ResolutionH = rh;
-            }
             return null;
         }
 
