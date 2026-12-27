@@ -17,6 +17,7 @@ OutputBaseFilename=FusionGate_Setup_{#MyAppVersion}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=../assets/icon.ico
 PrivilegesRequired=lowest
 ArchitecturesInstallIn64BitMode=x64
 
@@ -30,14 +31,18 @@ Name: "desktopicon"; Description: "Создать ярлык на рабочем
 Source: "..\Controller\bin\*"; DestDir: "{app}\Controller"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\config.example.ini"; DestDir: "{app}"; DestName: "config.example.ini"; Flags: ignoreversion
 Source: "../assets/background.jpg"; DestDir: "{app}/assets"; Flags: ignoreversion
+Source: "../assets/icon.ico"; DestDir: "{app}/assets"; Flags: ignoreversion
+Source: "../assets/icon.png"; DestDir: "{app}/assets"; Flags: ignoreversion
+Source: "../assets/icon.ico"; DestDir: "{app}/assets"; Flags: ignoreversion
+Source: "../assets/icon.png"; DestDir: "{app}/assets"; Flags: ignoreversion
 Source: "..\FusionGateDiag\bin\FusionGateDiag.dll"; DestDir: "{app}\FusionGateDiag"; Flags: ignoreversion
 Source: "..\scripts\*"; DestDir: "{app}\scripts"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\run.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\Controller\{#MyAppExeName}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\Controller\{#MyAppExeName}"; Tasks: desktopicon
+Name: "{group}\{#MyAppName}"; Filename: "{app}\Controller\{#MyAppExeName}"; IconFilename: "{app}/assets/icon.ico"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\Controller\{#MyAppExeName}"; Tasks: desktopicon; IconFilename: "{app}/assets/icon.ico"
 
 [Run]
 Filename: "{app}\Controller\{#MyAppExeName}"; Description: "Запустить {#MyAppName}"; Flags: nowait postinstall skipifsilent

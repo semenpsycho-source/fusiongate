@@ -23,6 +23,10 @@ namespace FusionGateController
             Size = new Size(760, 620);
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedDialog;
+            try {
+                string ip = Path.Combine(AppContext.BaseDirectory, "..", "assets", "icon.ico");
+                if (File.Exists(ip)) this.Icon = new Icon(ip);
+            } catch { }
             MaximizeBox = false;
             MinimizeBox = false;
 
